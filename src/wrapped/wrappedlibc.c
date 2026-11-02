@@ -1192,6 +1192,7 @@ int EXPORT my_at_quick_exit(x64emu_t* emu, void *p)
 void EXPORT my_quick_exit(x64emu_t* emu, int status)
 {
     CallQuickCleanup(emu, status);
+    SerializeAllMapping();   // quick_exit skips endBox64, save DynaCache here
     quick_exit(status);
 }
 
