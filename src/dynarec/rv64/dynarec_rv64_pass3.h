@@ -32,6 +32,8 @@
         dyn->insts[ninst].ymm0_pass3 = dyn->ymm_zero;                                                             \
     }                                                                                                             \
     if (ninst && dyn->insts[ninst - 1].vec_used) sse_sync_all_cache_types(&dyn->e);                               \
+    if (ninst && (dyn->insts[ninst].pred_sz > 1 || (dyn->insts[ninst].pred_sz == 1 && dyn->insts[ninst].pred[0] != ninst - 1))) \
+        extcacheMergeDirty(dyn, ninst);                                                                                           \
     AREFLAGSNEEDED()
 #define INST_EPILOG                                                   \
     if (dyn->vtype_restore != VECTOR_SEWNA) {                         \

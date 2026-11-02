@@ -32,6 +32,8 @@
         dyn->insts_size += 1 + ((dyn->insts[ninst - 1].x64.size > (dyn->insts[ninst - 1].size / 4)) ? dyn->insts[ninst - 1].x64.size : (dyn->insts[ninst - 1].size / 4)) / 15; \
         dyn->insts[ninst].ymm0_pass2 = dyn->ymm_zero;                                                                                                                          \
     }                                                                                                                                                                          \
+    if (ninst && (dyn->insts[ninst].pred_sz > 1 || (dyn->insts[ninst].pred_sz == 1 && dyn->insts[ninst].pred[0] != ninst - 1))) \
+        extcacheMergeDirty(dyn, ninst);                                                                                           \
     AREFLAGSNEEDED()
 #define INST_EPILOG                                                    \
     dyn->insts[ninst].epilog = dyn->native_size;                       \

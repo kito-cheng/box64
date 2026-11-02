@@ -429,6 +429,27 @@ int sewNeedsTransform(dynarec_rv64_t* dyn, int ninst)
     return 1;
 }
 
+// Jump transforms into a merge point use the cache state recorded in pass 1,
+// but pass 2/3 rebuild the running state from the nominal predecessor
+// (fpu_reset_cache) or carry it from the fallthrough. For back edges the two can
+// disagree on dirtiness: a register recorded dirty can be clean in the running
+// state, and then a later purge drops it while another incoming path still has
+// it dirty (its write-back was skipped because the target was recorded dirty).
+// Marking it dirty here only costs a possible redundant write-back.
+void extcacheMergeDirty(dynarec_rv64_t* dyn, int ninst)
+{
+    for (int i = 0; i < 16; ++i) {
+        sse_cache_t* e = &dyn->e.ssecache[i];
+        const sse_cache_t* r = &dyn->insts[ninst].e.ssecache[i];
+        if (e->v == -1 || r->v == -1 || !e->vector || !r->vector || e->reg != r->reg)
+            continue;
+        if (r->write && !e->write) {
+            e->write = 1;
+            sse_sync_cache_type(&dyn->e, i);
+        }
+    }
+}
+
 void extcacheUnwind(extcache_t* cache)
 {
     if (!cache->swapped && !cache->news && !cache->stack_push && !cache->stack_pop) {

@@ -54,6 +54,8 @@ int sewNeedsTransform(dynarec_rv64_t* dyn, int ninst);
 
 // Undo the changes of a extcache to get the status before the instruction
 void extcacheUnwind(extcache_t* cache);
+// At a merge point in pass 2/3, mark cached vector SSE regs dirty when the state recorded in pass 1 has them dirty
+void extcacheMergeDirty(dynarec_rv64_t* dyn, int ninst);
 void fpu_save_and_unwind(dynarec_rv64_t* dyn, int ninst, extcache_t* cache);
 void fpu_unwind_restore(dynarec_rv64_t* dyn, int ninst, extcache_t* cache);
 
