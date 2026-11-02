@@ -132,6 +132,15 @@ void rv64Detect(void)
     BR(xRA);
     cpuext.zicond = Check(my_block);
 
+    // Test Zfa: FLI.D 2.5, FROUND.D (round down) to 2.0, then 2 + 40
+    block = (uint32_t*)my_block;
+    FLID(10, 21);
+    FROUNDD(10, 10, RD_RDN);
+    FCVTLD(A0, 10, RD_RTZ);
+    ADDI(A0, A0, 40);
+    BR(xRA);
+    cpuext.zfa = Check(my_block);
+
     block = (uint32_t*)my_block;
     CSRRS(xZR, xZR, 0xc22 /* vlenb */);
     ADDI(A0, xZR, 42);
@@ -334,6 +343,7 @@ int DetectHostCpuFeatures(void)
                 }
                 if (!strcasecmp(p, "zvbb")) cpuext.zvbb = 0;
                 if (!strcasecmp(p, "zvfh")) cpuext.zvfh = 0;
+                if (!strcasecmp(p, "zfa")) cpuext.zfa = 0;
                 p = strtok(NULL, ",");
             }
         }

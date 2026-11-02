@@ -288,22 +288,26 @@ uintptr_t dynarec64_AVX_66_0F3A(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             FMVWX(d2, x4);
             B_MARK3_nocond;
             MARK2;
-            FMVXW(x3, d0);
-            if (u8 & 4) {
-                tmp8u = sse_setround(dyn, ninst, x4, x5);
-                FCVTWS(x5, d0, RD_DYN);
-                FCVTSW(d2, x5, RD_RTZ);
-                x87_restoreround(dyn, ninst, tmp8u);
+            if (cpuext.zfa) {
+                ZFA_ROUND_IMM8(d2, d0, u8, 1, x4, x5);
             } else {
-                FCVTWS(x5, d0, round_round[u8 & 3]);
-                FCVTSW(d2, x5, RD_RTZ);
+                FMVXW(x3, d0);
+                if (u8 & 4) {
+                    tmp8u = sse_setround(dyn, ninst, x4, x5);
+                    FCVTWS(x5, d0, RD_DYN);
+                    FCVTSW(d2, x5, RD_RTZ);
+                    x87_restoreround(dyn, ninst, tmp8u);
+                } else {
+                    FCVTWS(x5, d0, round_round[u8 & 3]);
+                    FCVTSW(d2, x5, RD_RTZ);
+                }
+                SEQZ(x4, x5);
+                SLLI(x4, x4, 31);
+                AND(x3, x3, x4);
+                FMVXW(x4, d2);
+                OR(x4, x4, x3);
+                FMVWX(d2, x4);
             }
-            SEQZ(x4, x5);
-            SLLI(x4, x4, 31);
-            AND(x3, x3, x4);
-            FMVXW(x4, d2);
-            OR(x4, x4, x3);
-            FMVWX(d2, x4);
             MARK3;
             FSW(d2, x2, 0);
             ADDI(x1, x1, 4);
@@ -367,22 +371,26 @@ uintptr_t dynarec64_AVX_66_0F3A(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             FLTD(x4, v1, d1);
             BNEZ(x4, 8);
             B_MARK2_nocond;
-            FMVXD(x3, d0);
-            if (u8 & 4) {
-                tmp8u = sse_setround(dyn, ninst, x4, x5);
-                FCVTLD(x5, d0, RD_DYN);
-                FCVTDL(d0, x5, RD_RTZ);
-                x87_restoreround(dyn, ninst, tmp8u);
+            if (cpuext.zfa) {
+                ZFA_ROUND_IMM8(d0, d0, u8, 0, x4, x5);
             } else {
-                FCVTLD(x5, d0, round_round[u8 & 3]);
-                FCVTDL(d0, x5, RD_RTZ);
+                FMVXD(x3, d0);
+                if (u8 & 4) {
+                    tmp8u = sse_setround(dyn, ninst, x4, x5);
+                    FCVTLD(x5, d0, RD_DYN);
+                    FCVTDL(d0, x5, RD_RTZ);
+                    x87_restoreround(dyn, ninst, tmp8u);
+                } else {
+                    FCVTLD(x5, d0, round_round[u8 & 3]);
+                    FCVTDL(d0, x5, RD_RTZ);
+                }
+                SEQZ(x4, x5);
+                SLLI(x4, x4, 63);
+                AND(x3, x3, x4);
+                FMVXD(x4, d0);
+                OR(x4, x4, x3);
+                FMVDX(d0, x4);
             }
-            SEQZ(x4, x5);
-            SLLI(x4, x4, 63);
-            AND(x3, x3, x4);
-            FMVXD(x4, d0);
-            OR(x4, x4, x3);
-            FMVDX(d0, x4);
             MARK2;
             FSD(d0, x2, 0);
             ADDI(x1, x1, 8);
@@ -429,22 +437,26 @@ uintptr_t dynarec64_AVX_66_0F3A(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             FMVWX(d2, x4);
             B_MARK3_nocond;
             MARK2;
-            FMVXW(x3, d0);
-            if (u8 & 4) {
-                tmp8u = sse_setround(dyn, ninst, x4, x5);
-                FCVTWS(x5, d0, RD_DYN);
-                FCVTSW(d2, x5, RD_RTZ);
-                x87_restoreround(dyn, ninst, tmp8u);
+            if (cpuext.zfa) {
+                ZFA_ROUND_IMM8(d2, d0, u8, 1, x4, x5);
             } else {
-                FCVTWS(x5, d0, round_round[u8 & 3]);
-                FCVTSW(d2, x5, RD_RTZ);
+                FMVXW(x3, d0);
+                if (u8 & 4) {
+                    tmp8u = sse_setround(dyn, ninst, x4, x5);
+                    FCVTWS(x5, d0, RD_DYN);
+                    FCVTSW(d2, x5, RD_RTZ);
+                    x87_restoreround(dyn, ninst, tmp8u);
+                } else {
+                    FCVTWS(x5, d0, round_round[u8 & 3]);
+                    FCVTSW(d2, x5, RD_RTZ);
+                }
+                SEQZ(x4, x5);
+                SLLI(x4, x4, 31);
+                AND(x3, x3, x4); // keep the sign of a rounded to zero value
+                FMVXW(x4, d2);
+                OR(x4, x4, x3);
+                FMVWX(d2, x4);
             }
-            SEQZ(x4, x5);
-            SLLI(x4, x4, 31);
-            AND(x3, x3, x4); // keep the sign of a rounded to zero value
-            FMVXW(x4, d2);
-            OR(x4, x4, x3);
-            FMVWX(d2, x4);
             MARK3;
             if (gd != vex.v) {
                 LD(x4, vback, vxoffset + 0);
@@ -483,22 +495,26 @@ uintptr_t dynarec64_AVX_66_0F3A(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             FMVDX(d2, x4);
             B_MARK3_nocond;
             MARK2;
-            FMVXD(x3, d0);
-            if (u8 & 4) {
-                tmp8u = sse_setround(dyn, ninst, x4, x5);
-                FCVTLD(x5, d0, RD_DYN);
-                FCVTDL(d2, x5, RD_RTZ);
-                x87_restoreround(dyn, ninst, tmp8u);
+            if (cpuext.zfa) {
+                ZFA_ROUND_IMM8(d2, d0, u8, 0, x4, x5);
             } else {
-                FCVTLD(x5, d0, round_round[u8 & 3]);
-                FCVTDL(d2, x5, RD_RTZ);
+                FMVXD(x3, d0);
+                if (u8 & 4) {
+                    tmp8u = sse_setround(dyn, ninst, x4, x5);
+                    FCVTLD(x5, d0, RD_DYN);
+                    FCVTDL(d2, x5, RD_RTZ);
+                    x87_restoreround(dyn, ninst, tmp8u);
+                } else {
+                    FCVTLD(x5, d0, round_round[u8 & 3]);
+                    FCVTDL(d2, x5, RD_RTZ);
+                }
+                SEQZ(x4, x5);
+                SLLI(x4, x4, 63);
+                AND(x3, x3, x4); // keep the sign of a rounded to zero value
+                FMVXD(x4, d2);
+                OR(x4, x4, x3);
+                FMVDX(d2, x4);
             }
-            SEQZ(x4, x5);
-            SLLI(x4, x4, 63);
-            AND(x3, x3, x4); // keep the sign of a rounded to zero value
-            FMVXD(x4, d2);
-            OR(x4, x4, x3);
-            FMVDX(d2, x4);
             MARK3;
             if (gd != vex.v) {
                 LD(x4, vback, vxoffset + 0);

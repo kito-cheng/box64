@@ -2220,6 +2220,30 @@ int x87_setround(dynarec_rv64_t* dyn, int ninst, int s1, int s2);
 void x87_restoreround(dynarec_rv64_t* dyn, int ninst, int s1);
 // Set rounding according to mxcsr flags, return reg to restore flags
 int sse_setround(dynarec_rv64_t* dyn, int ninst, int s1, int s2);
+// Zfa round to integral with x86 ROUND* imm8 semantics: bits 0-1 rounding mode,
+// bit 2 use MXCSR.RC, bit 3 suppress precision exception. frs must not be NaN.
+#define ZFA_ROUND_IMM8(frd, frs, imm8, single, s1, s2)                         \
+    do {                                                                      \
+        static const int8_t zfa_rm_[] = { RD_RNE, RD_RDN, RD_RUP, RD_RTZ };  \
+        int zfa_r_ = zfa_rm_[(imm8) & 3];                                     \
+        int zfa_save_ = 0;                                                    \
+        if ((imm8) & 4) {                                                     \
+            zfa_save_ = sse_setround(dyn, ninst, s1, s2);                     \
+            zfa_r_ = RD_DYN;                                                  \
+        }                                                                     \
+        if (single) {                                                         \
+            if ((imm8) & 8)                                                   \
+                FROUNDS(frd, frs, zfa_r_);                                    \
+            else                                                              \
+                FROUNDNXS(frd, frs, zfa_r_);                                  \
+        } else {                                                              \
+            if ((imm8) & 8)                                                   \
+                FROUNDD(frd, frs, zfa_r_);                                    \
+            else                                                              \
+                FROUNDNXD(frd, frs, zfa_r_);                                  \
+        }                                                                     \
+        if ((imm8) & 4) x87_restoreround(dyn, ninst, zfa_save_);              \
+    } while (0)
 
 void CacheTransform(dynarec_rv64_t* dyn, int ninst, int cacheupd, int s1, int s2, int s3);
 

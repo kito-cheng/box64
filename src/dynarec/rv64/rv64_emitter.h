@@ -1021,6 +1021,29 @@
             FMVD(frd, frs1);   \
     } while (0)
 
+// Zfa
+// Load one of 32 predefined constants (index 16 is 1.0, see FLI table in the Zfa spec)
+#define FLIS(frd, idx) EMIT(R_type(0b1111000, 0b00001, idx, 0b000, frd, 0b1010011))
+#define FLID(frd, idx) EMIT(R_type(0b1111001, 0b00001, idx, 0b000, frd, 0b1010011))
+#define FLI_ONE        16
+// IEEE 754-2019 minimum/maximum, NaN if either input is NaN
+#define FMINMS(frd, frs1, frs2) EMIT(R_type(0b0010100, frs2, frs1, 0b010, frd, 0b1010011))
+#define FMAXMS(frd, frs1, frs2) EMIT(R_type(0b0010100, frs2, frs1, 0b011, frd, 0b1010011))
+#define FMINMD(frd, frs1, frs2) EMIT(R_type(0b0010101, frs2, frs1, 0b010, frd, 0b1010011))
+#define FMAXMD(frd, frs1, frs2) EMIT(R_type(0b0010101, frs2, frs1, 0b011, frd, 0b1010011))
+// Round to integral value in floating-point format, without / with the inexact flag
+#define FROUNDS(frd, frs1, rm)   EMIT(R_type(0b0100000, 0b00100, frs1, rm, frd, 0b1010011))
+#define FROUNDNXS(frd, frs1, rm) EMIT(R_type(0b0100000, 0b00101, frs1, rm, frd, 0b1010011))
+#define FROUNDD(frd, frs1, rm)   EMIT(R_type(0b0100001, 0b00100, frs1, rm, frd, 0b1010011))
+#define FROUNDNXD(frd, frs1, rm) EMIT(R_type(0b0100001, 0b00101, frs1, rm, frd, 0b1010011))
+// Double to int32 with modular wrap (JavaScript ToInt32), always RTZ
+#define FCVTMODWD(rd, frs1) EMIT(R_type(0b1100001, 0b01000, frs1, 0b001, rd, 0b1010011))
+// Quiet comparisons, no invalid flag for quiet NaN inputs
+#define FLEQS(rd, frs1, frs2) EMIT(R_type(0b1010000, frs2, frs1, 0b100, rd, 0b1010011))
+#define FLTQS(rd, frs1, frs2) EMIT(R_type(0b1010000, frs2, frs1, 0b101, rd, 0b1010011))
+#define FLEQD(rd, frs1, frs2) EMIT(R_type(0b1010001, frs2, frs1, 0b100, rd, 0b1010011))
+#define FLTQD(rd, frs1, frs2) EMIT(R_type(0b1010001, frs2, frs1, 0b101, rd, 0b1010011))
+
 // Zba
 //  Add unsigned word (Wz(rs1) + X(rs2))
 #define ADDUW(rd, rs1, rs2) EMIT(R_type(0b0000100, rs2, rs1, 0b000, rd, 0b0111011))

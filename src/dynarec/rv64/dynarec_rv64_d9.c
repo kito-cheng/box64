@@ -210,12 +210,19 @@ uintptr_t dynarec64_D9(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
             case 0xE8:
                 INST_NAME("FLD1");
                 X87_PUSH_OR_FAIL(v1, dyn, ninst, x1, (BOX64ENV(dynarec_x87double)==1) ? EXT_CACHE_ST_D : EXT_CACHE_ST_F);
-                if (ST_IS_F(0)) {
-                    MOV32w(x1, 0x3f800000);
-                    FMVWX(v1, x1);
+                if (cpuext.zfa) {
+                    if (ST_IS_F(0))
+                        FLIS(v1, FLI_ONE);
+                    else
+                        FLID(v1, FLI_ONE);
                 } else {
-                    MOV64x(x1, 0x3FF0000000000000);
-                    FMVDX(v1, x1);
+                    if (ST_IS_F(0)) {
+                        MOV32w(x1, 0x3f800000);
+                        FMVWX(v1, x1);
+                    } else {
+                        MOV64x(x1, 0x3FF0000000000000);
+                        FMVDX(v1, x1);
+                    }
                 }
                 break;
             case 0xE9:
@@ -419,34 +426,42 @@ uintptr_t dynarec64_D9(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 x87_restoreround(dyn, ninst, u8);
                 B_NEXT_nocond;
                 MARK; // v0 is not nan
-                FABSS(v1, v0);
-                MOV64x(x3, 1ULL << __FLT_MANT_DIG__);
-                FCVTSL(v2, x3, RD_RTZ);
-                FLTS(x3, v1, v2);
-                BNEZ_MARK2(x3);
-                x87_restoreround(dyn, ninst, u8);
-                B_NEXT_nocond;
-                MARK2;
-                FCVTLS(x3, v0, RD_DYN);
-                FCVTSL(v1, x3, RD_DYN);
-                FSGNJS(v0, v1, v0);
+                if (cpuext.zfa) {
+                    FROUNDS(v0, v0, RD_DYN);
+                } else {
+                    FABSS(v1, v0);
+                    MOV64x(x3, 1ULL << __FLT_MANT_DIG__);
+                    FCVTSL(v2, x3, RD_RTZ);
+                    FLTS(x3, v1, v2);
+                    BNEZ_MARK2(x3);
+                    x87_restoreround(dyn, ninst, u8);
+                    B_NEXT_nocond;
+                    MARK2;
+                    FCVTLS(x3, v0, RD_DYN);
+                    FCVTSL(v1, x3, RD_DYN);
+                    FSGNJS(v0, v1, v0);
+                }
             } else {
                 FEQD(x2, v0, v0);
                 BNEZ_MARK(x2);
                 x87_restoreround(dyn, ninst, u8);
                 B_NEXT_nocond;
                 MARK; // v0 is not nan
-                FABSD(v1, v0);
-                MOV64x(x3, 1ULL << __DBL_MANT_DIG__);
-                FCVTDL(v2, x3, RD_RTZ);
-                FLTD(x3, v1, v2);
-                BNEZ_MARK2(x3);
-                x87_restoreround(dyn, ninst, u8);
-                B_NEXT_nocond;
-                MARK2;
-                FCVTLD(x3, v0, RD_DYN);
-                FCVTDL(v1, x3, RD_DYN);
-                FSGNJD(v0, v1, v0);
+                if (cpuext.zfa) {
+                    FROUNDD(v0, v0, RD_DYN);
+                } else {
+                    FABSD(v1, v0);
+                    MOV64x(x3, 1ULL << __DBL_MANT_DIG__);
+                    FCVTDL(v2, x3, RD_RTZ);
+                    FLTD(x3, v1, v2);
+                    BNEZ_MARK2(x3);
+                    x87_restoreround(dyn, ninst, u8);
+                    B_NEXT_nocond;
+                    MARK2;
+                    FCVTLD(x3, v0, RD_DYN);
+                    FCVTDL(v1, x3, RD_DYN);
+                    FSGNJD(v0, v1, v0);
+                }
             }
             x87_restoreround(dyn, ninst, u8);
             break;

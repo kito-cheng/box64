@@ -501,30 +501,34 @@ uintptr_t dynarec64_AVX_66_0F3A_vector(dynarec_rv64_t* dyn, uintptr_t addr, uint
             }
             B_MARK3_nocond;
             MARK; // d0 is not nan
-            FABSS(v1, d0);
-            MOV64x(x3, 1ULL << __FLT_MANT_DIG__);
-            FCVTSW(d1, x3, RD_RTZ);
-            FLTS(x3, v1, d1);
-            BNEZ_MARK2(x3);
-            FMVS(d2, d0);
-            B_MARK3_nocond;
-            MARK2;
-            FMVXW(x3, d0);
-            if (u8 & 4) {
-                u8s = sse_setround(dyn, ninst, x4, x2);
-                FCVTWS(x5, d0, RD_DYN);
-                FCVTSW(d2, x5, RD_RTZ);
-                x87_restoreround(dyn, ninst, u8s);
+            if (cpuext.zfa) {
+                ZFA_ROUND_IMM8(d2, d0, u8, 1, x4, x2);
             } else {
-                FCVTWS(x5, d0, round_round[u8 & 3]);
-                FCVTSW(d2, x5, RD_RTZ);
+                FABSS(v1, d0);
+                MOV64x(x3, 1ULL << __FLT_MANT_DIG__);
+                FCVTSW(d1, x3, RD_RTZ);
+                FLTS(x3, v1, d1);
+                BNEZ_MARK2(x3);
+                FMVS(d2, d0);
+                B_MARK3_nocond;
+                MARK2;
+                FMVXW(x3, d0);
+                if (u8 & 4) {
+                    u8s = sse_setround(dyn, ninst, x4, x2);
+                    FCVTWS(x5, d0, RD_DYN);
+                    FCVTSW(d2, x5, RD_RTZ);
+                    x87_restoreround(dyn, ninst, u8s);
+                } else {
+                    FCVTWS(x5, d0, round_round[u8 & 3]);
+                    FCVTSW(d2, x5, RD_RTZ);
+                }
+                SEQZ(x4, x5);
+                SLLI(x4, x4, 31);
+                AND(x3, x3, x4);
+                FMVXW(x4, d2);
+                OR(x4, x4, x3);
+                FMVWX(d2, x4);
             }
-            SEQZ(x4, x5);
-            SLLI(x4, x4, 31);
-            AND(x3, x3, x4);
-            FMVXW(x4, d2);
-            OR(x4, x4, x3);
-            FMVWX(d2, x4);
             MARK3;
             GETGY_empty_vector(v0);
             VMV_V_V(v0, q0);
@@ -563,30 +567,34 @@ uintptr_t dynarec64_AVX_66_0F3A_vector(dynarec_rv64_t* dyn, uintptr_t addr, uint
             }
             B_MARK3_nocond;
             MARK; // d0 is not nan
-            FABSD(v1, d0);
-            MOV64x(x3, 1ULL << __DBL_MANT_DIG__);
-            FCVTDL(d1, x3, RD_RTZ);
-            FLTD(x3, v1, d1);
-            BNEZ_MARK2(x3);
-            FMVD(d2, d0);
-            B_MARK3_nocond;
-            MARK2;
-            FMVXD(x3, d0);
-            if (u8 & 4) {
-                u8s = sse_setround(dyn, ninst, x4, x2);
-                FCVTLD(x5, d0, RD_DYN);
-                FCVTDL(d2, x5, RD_RTZ);
-                x87_restoreround(dyn, ninst, u8s);
+            if (cpuext.zfa) {
+                ZFA_ROUND_IMM8(d2, d0, u8, 0, x4, x2);
             } else {
-                FCVTLD(x5, d0, round_round[u8 & 3]);
-                FCVTDL(d2, x5, RD_RTZ);
+                FABSD(v1, d0);
+                MOV64x(x3, 1ULL << __DBL_MANT_DIG__);
+                FCVTDL(d1, x3, RD_RTZ);
+                FLTD(x3, v1, d1);
+                BNEZ_MARK2(x3);
+                FMVD(d2, d0);
+                B_MARK3_nocond;
+                MARK2;
+                FMVXD(x3, d0);
+                if (u8 & 4) {
+                    u8s = sse_setround(dyn, ninst, x4, x2);
+                    FCVTLD(x5, d0, RD_DYN);
+                    FCVTDL(d2, x5, RD_RTZ);
+                    x87_restoreround(dyn, ninst, u8s);
+                } else {
+                    FCVTLD(x5, d0, round_round[u8 & 3]);
+                    FCVTDL(d2, x5, RD_RTZ);
+                }
+                SEQZ(x4, x5);
+                SLLI(x4, x4, 63);
+                AND(x3, x3, x4);
+                FMVXD(x4, d2);
+                OR(x4, x4, x3);
+                FMVDX(d2, x4);
             }
-            SEQZ(x4, x5);
-            SLLI(x4, x4, 63);
-            AND(x3, x3, x4);
-            FMVXD(x4, d2);
-            OR(x4, x4, x3);
-            FMVDX(d2, x4);
             MARK3;
             GETGY_empty_vector(v0);
             VMV_V_V(v0, q0);
