@@ -122,7 +122,7 @@ void SetupInitialStack(x64emu_t *emu)
     elfheader_t* main = my_context->elfs[0];
     Push64(emu, 0); Push64(emu, 0);                         //AT_NULL(0)=0
     Push64(emu, main->fileno); Push64(emu, 2);   //AT_EXECFD=file desciptor of program
-    Push64(emu, (uintptr_t)main->PHEntries._64); Push64(emu, 3);                          //AT_PHDR(3)=address of the PH of the executable
+    Push64(emu, (uintptr_t)GetElfPHdr(main)); Push64(emu, 3);                          //AT_PHDR(3)=address of the PH of the executable
     Push64(emu, sizeof(Elf64_Phdr)); Push64(emu, 4);                          //AT_PHENT(4)=size of PH entry
     Push64(emu, main->numPHEntries); Push64(emu, 5);                          //AT_PHNUM(5)=number of elf headers
     Push64(emu, X86_PAGE_SIZE); Push64(emu, 6);             //AT_PAGESZ(6)

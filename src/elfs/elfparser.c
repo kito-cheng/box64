@@ -190,6 +190,7 @@ elfheader_t* ParseElfHeader64(FILE* f, const char* name, int exec)
     h->name = box_strdup(name);
     h->entrypoint = header.e_entry;
     h->numPHEntries = header.e_phnum;
+    h->phoff = header.e_phoff;
     h->numSHEntries = header.e_shnum;
     h->SHIdx = header.e_shstrndx;
     h->e_type = header.e_type;

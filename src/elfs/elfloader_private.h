@@ -29,6 +29,7 @@ typedef struct elfheader_s {
         Elf64_Phdr* _64;
         Elf32_Phdr* _32;
     }           PHEntries;
+    uint64_t    phoff;  // e_phoff, file offset of the program headers
     uint16_t    numSHEntries;
     union {
         Elf64_Shdr* _64;
