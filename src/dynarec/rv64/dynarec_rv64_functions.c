@@ -1098,6 +1098,8 @@ void updateUpperLiveness(dynarec_rv64_t* dyn)
     int* work = (int*)((char*)pend_ymm + live_size);
     uint8_t* on_list = (uint8_t*)((char*)work + work_size);
 
+redo:
+    memset(live_in, 0, 4 * live_size);   // live_in, live_out, live_ymm_in, live_ymm_out
     for (int i = 0; i < n; ++i) {
         instruction_rv64_t* inst = &dyn->insts[i];
         inst->promote_ymm = 0;
@@ -1244,6 +1246,38 @@ void updateUpperLiveness(dynarec_rv64_t* dyn)
                 }
             }
         }
+    }
+    // The merge above is a union: a pending upper-half zero survives a merge
+    // point if any predecessor has it pending. That is only sound when every
+    // predecessor agrees. The pass 1 cache states checked at the top cannot
+    // see values that arrive over a back edge, e.g. a loop whose entry zeroes
+    // ymmN (vpxor xmmN) while the loop body defines the whole ymmN: the loop
+    // head is then marked pending and the upper half is "materialized" as zero
+    // on the next iteration. Put a float barrier on merge points whose
+    // predecessors disagree on a live upper half (the purge writes the pending
+    // zeros out), then redo the analysis with the new barriers.
+    {
+        int added = 0;
+        for (int i = 0; i < n; ++i) {
+            instruction_rv64_t* inst = &dyn->insts[i];
+            if (!inst->x64.alive || inst->pred_sz < 2 || (inst->x64.barrier & BARRIER_FLOAT))
+                continue;
+            uint16_t any = 0, all = UINT16_MAX;
+            for (int p = 0; p < inst->pred_sz; ++p) {
+                int j = inst->pred[p];
+                const instruction_rv64_t* pred = &dyn->insts[j];
+                uint16_t ymm_def = pred->ymm_pending_materialized ? UINT16_MAX : pred->ymm_upper_def;
+                uint16_t out = (pend_ymm[j] & (uint16_t)~ymm_def) | (pred->ymm_zero & pred->ymm_upper_live);
+                any |= out;
+                all &= out;
+            }
+            if ((any & (uint16_t)~all) & (uint16_t)~inst->promote_ymm & live_ymm_in[i]) {
+                inst->x64.barrier |= BARRIER_FLOAT;
+                added = 1;
+            }
+        }
+        if (added)
+            goto redo;   // terminates: each round adds at least one barrier
     }
     for (int i = 0; i < n; ++i) {
         dyn->insts[i].up32_pending = pending_in[i];
