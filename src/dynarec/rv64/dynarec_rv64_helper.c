@@ -3038,7 +3038,19 @@ void emit_pf(dynarec_rv64_t* dyn, int ninst, int s1, int s3, int s4)
 void fpu_reset_cache(dynarec_rv64_t* dyn, int ninst, int reset_n)
 {
     MESSAGE(LOG_DEBUG, "Reset Caches with %d\n", reset_n);
+#if STEP > 1
+    // A reset point has no fallthrough: its entry state is whatever the jumps
+    // into it produce, and fpuCacheTransform converts them to the state recorded
+    // for ninst in pass 1. Rebuilding from reset_n instead can disagree when
+    // reset_n is a later instruction: pass 1 then saw reset_n's pass 0 state, so
+    // the code after ninst (and every merge point it falls into) was recorded
+    // with a different cache than pass 2/3 now emit with. A dirty XMM kept in a
+    // register by a jump into such a merge point was then neither written back
+    // nor known to the code there, which reloaded the stale value from memory.
+    dyn->e = dyn->insts[ninst].e;
+#else
     dyn->e = dyn->insts[reset_n].e;
+#endif
     dyn->vector_sew = dyn->insts[reset_n].vector_sew_exit;
     dyn->e.ymm0 = dyn->insts[ninst].ymm_pending;
     for (int i = 0; i < 16; ++i)
