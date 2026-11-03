@@ -275,7 +275,7 @@ uintptr_t dynarec64_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip,
             }
             break;
         case 0x2C:
-            if (!BOX64ENV(dynarec_fastround)) return 0;
+            if (!DYN_FASTROUND) return 0;
             INST_NAME("CVTTPS2PI Gm, Ex");
             nextop = F8;
             SET_ELEMENT_WIDTH(x1, VECTOR_SEW32, 1);
@@ -659,9 +659,9 @@ uintptr_t dynarec64_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip,
             SET_ELEMENT_WIDTH(x1, VECTOR_SEW32, 1);
             GETEX_vector(q0, 0, 0, VECTOR_SEW32);
             GETGX_empty_vector(v0);
-            if (!BOX64ENV(dynarec_fastround)) u8 = sse_setround(dyn, ninst, x6, x4);
+            if (!DYN_FASTROUND_I2F) u8 = sse_setround(dyn, ninst, x6, x4);
             VFCVT_F_X_V(v0, q0, VECTOR_UNMASKED);
-            if (!BOX64ENV(dynarec_fastround)) x87_restoreround(dyn, ninst, u8);
+            if (!DYN_FASTROUND_I2F) x87_restoreround(dyn, ninst, u8);
             break;
         case 0x5C:
             if (!BOX64ENV(dynarec_fastnan)) return 0;

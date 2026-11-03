@@ -148,14 +148,14 @@ uintptr_t dynarec64_F30F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
                 GETGX_vector(v0, 1, VECTOR_SEW32);
                 GETED(0);
             }
-            if (!BOX64ENV(dynarec_fastround)) u8 = sse_setround(dyn, ninst, x5, x6);
+            if (!DYN_FASTROUND_I2F) u8 = sse_setround(dyn, ninst, x5, x6);
             if (rex.w) {
-                FCVTSL(v0, ed, !BOX64ENV(dynarec_fastround) ? RD_DYN : RD_RNE);
+                FCVTSL(v0, ed, !DYN_FASTROUND_I2F ? RD_DYN : RD_RNE);
                 SET_ELEMENT_WIDTH(x3, VECTOR_SEW32, 1);
             } else {
-                FCVTSW(v0, ed, !BOX64ENV(dynarec_fastround) ? RD_DYN : RD_RNE);
+                FCVTSW(v0, ed, !DYN_FASTROUND_I2F ? RD_DYN : RD_RNE);
             }
-            if (!BOX64ENV(dynarec_fastround)) x87_restoreround(dyn, ninst, u8);
+            if (!DYN_FASTROUND_I2F) x87_restoreround(dyn, ninst, u8);
             if (cpuext.xtheadvector) {
                 v1 = fpu_get_scratch(dyn);
                 VFMV_S_F(v1, v0);
@@ -177,10 +177,10 @@ uintptr_t dynarec64_F30F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             } else {
                 GETEXSS(d0, 0);
             }
-            if (!BOX64ENV(dynarec_fastround)) FSFLAGSI(0);
+            if (!DYN_FASTROUND) FSFLAGSI(0);
             FCVTSxw(gd, d0, RD_RTZ);
             if (!rex.w) ZEROUP(gd);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5);
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);
@@ -203,12 +203,12 @@ uintptr_t dynarec64_F30F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             } else {
                 GETEXSS(d0, 0);
             }
-            if (!BOX64ENV(dynarec_fastround)) FSFLAGSI(0);
+            if (!DYN_FASTROUND) FSFLAGSI(0);
             u8 = sse_setround(dyn, ninst, x5, x6);
             FCVTSxw(gd, d0, RD_DYN);
             x87_restoreround(dyn, ninst, u8);
             if (!rex.w) ZEROUP(gd);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5);
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);
@@ -349,7 +349,7 @@ uintptr_t dynarec64_F30F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             }
             break;
         case 0x5B:
-            if (!BOX64ENV(dynarec_fastround)) return 0;
+            if (!DYN_FASTROUND) return 0;
             INST_NAME("CVTTPS2DQ Gx, Ex");
             nextop = F8;
             SET_ELEMENT_WIDTH(x1, VECTOR_SEW32, 1);

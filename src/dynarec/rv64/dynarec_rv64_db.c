@@ -154,11 +154,11 @@ uintptr_t dynarec64_DB(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 INST_NAME("FISTTP Ed, ST0");
                 v1 = x87_get_st(dyn, ninst, x1, x2, 0, EXT_CACHE_ST_D);
                 addr = geted(dyn, addr, ninst, nextop, &wback, x3, x4, &fixedaddress, rex, NULL, 1, 0);
-                if (!BOX64ENV(dynarec_fastround)) {
+                if (!DYN_FASTROUND) {
                     FSFLAGSI(0); // reset all bits
                 }
                 FCVTWD(x4, v1, RD_RTZ);
-                if (!BOX64ENV(dynarec_fastround)) {
+                if (!DYN_FASTROUND) {
                     FRFLAGS(x5); // get back FPSR to check the IOC bit
                     ANDI(x5, x5, 1 << FR_NV);
                     BEQZ_MARK(x5);
@@ -173,11 +173,11 @@ uintptr_t dynarec64_DB(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 v1 = x87_get_st(dyn, ninst, x1, x2, 0, EXT_CACHE_ST_D);
                 u8 = x87_setround(dyn, ninst, x1, x5);
                 addr = geted(dyn, addr, ninst, nextop, &wback, x2, x3, &fixedaddress, rex, NULL, 1, 0);
-                if (!BOX64ENV(dynarec_fastround)) {
+                if (!DYN_FASTROUND) {
                     FSFLAGSI(0); // reset all bits
                 }
                 FCVTWD(x4, v1, RD_DYN);
-                if (!BOX64ENV(dynarec_fastround)) {
+                if (!DYN_FASTROUND) {
                     FRFLAGS(x5); // get back FPSR to check the IOC bit
                     ANDI(x5, x5, 1 << FR_NV);
                     BEQ_MARK2(x5, xZR);
@@ -192,11 +192,11 @@ uintptr_t dynarec64_DB(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 v1 = x87_get_st(dyn, ninst, x1, x2, 0, EXT_CACHE_ST_D);
                 u8 = x87_setround(dyn, ninst, x1, x5);
                 addr = geted(dyn, addr, ninst, nextop, &wback, x2, x3, &fixedaddress, rex, NULL, 1, 0);
-                if (!BOX64ENV(dynarec_fastround)) {
+                if (!DYN_FASTROUND) {
                     FSFLAGSI(0); // reset all bits
                 }
                 FCVTWD(x4, v1, RD_DYN);
-                if (!BOX64ENV(dynarec_fastround)) {
+                if (!DYN_FASTROUND) {
                     FRFLAGS(x5); // get back FPSR to check the IOC bit
                     ANDI(x5, x5, 1 << FR_NV);
                     BEQ_MARK2(x5, xZR);

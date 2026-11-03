@@ -223,13 +223,13 @@ uintptr_t dynarec64_AVX_F2_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x3, &fixedaddress, rex, NULL, 0, 0);
                 FLD(d0, ed, fixedaddress);
             }
-            if (!BOX64ENV(dynarec_fastround)) FSFLAGSI(0);
+            if (!DYN_FASTROUND) FSFLAGSI(0);
             if (rex.w)
                 FCVTLD(gd, d0, RD_RTZ);
             else
                 FCVTWD(gd, d0, RD_RTZ);
             if (!rex.w) ZEROUP(gd);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5);
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);
@@ -253,7 +253,7 @@ uintptr_t dynarec64_AVX_F2_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x3, &fixedaddress, rex, NULL, 0, 0);
                 FLD(d0, ed, fixedaddress);
             }
-            if (!BOX64ENV(dynarec_fastround)) FSFLAGSI(0);
+            if (!DYN_FASTROUND) FSFLAGSI(0);
             LW(x5, xEmu, offsetof(x64emu_t, mxcsr));
             SRLI(x5, x5, 13);
             ANDI(x5, x5, 3);
@@ -274,7 +274,7 @@ uintptr_t dynarec64_AVX_F2_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
             FCVTLDxw(gd, d0, RD_RUP);
             MARK4;
             if (!rex.w) ZEROUP(gd);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5);
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);

@@ -93,25 +93,25 @@ uintptr_t dynarec64_F20F(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int 
             nextop = F8;
             GETGXSD(v0);
             GETED(0);
-            if (!BOX64ENV(dynarec_fastround)) u8 = sse_setround(dyn, ninst, x6, x4);
+            if (!DYN_FASTROUND_I2F) u8 = sse_setround(dyn, ninst, x6, x4);
             if (rex.w) {
-                FCVTDL(v0, ed, !BOX64ENV(dynarec_fastround) ? RD_DYN : RD_RNE);
+                FCVTDL(v0, ed, !DYN_FASTROUND_I2F ? RD_DYN : RD_RNE);
             } else {
-                FCVTDW(v0, ed, !BOX64ENV(dynarec_fastround) ? RD_DYN : RD_RNE);
+                FCVTDW(v0, ed, !DYN_FASTROUND_I2F ? RD_DYN : RD_RNE);
             }
-            if (!BOX64ENV(dynarec_fastround)) x87_restoreround(dyn, ninst, u8);
+            if (!DYN_FASTROUND_I2F) x87_restoreround(dyn, ninst, u8);
             break;
         case 0x2C:
             INST_NAME("CVTTSD2SI Gd, Ex");
             nextop = F8;
             GETGDd;
             GETEXSD(v0, 0);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FSFLAGSI(0); // reset all bits
             }
             FCVTLDxw(gd, v0, RD_RTZ);
             if (NEED_ZEROUP(gd)) ZEROUP_RESULT(gd);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5); // get back FPSR to check the IOC bit
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);
@@ -127,14 +127,14 @@ uintptr_t dynarec64_F20F(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int 
             nextop = F8;
             GETGDd;
             GETEXSD(v0, 0);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FSFLAGSI(0); // // reset all bits
             }
             u8 = sse_setround(dyn, ninst, x2, x3);
             FCVTLDxw(gd, v0, RD_DYN);
             if (NEED_ZEROUP(gd)) ZEROUP_RESULT(gd);
             x87_restoreround(dyn, ninst, u8);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5); // get back FPSR to check the IOC bit
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);

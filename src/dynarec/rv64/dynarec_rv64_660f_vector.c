@@ -1446,7 +1446,7 @@ uintptr_t dynarec64_660F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             VMV_S_X(v0, x4);
             break;
         case 0x5B:
-            if (!BOX64ENV(dynarec_fastround)) return 0;
+            if (!DYN_FASTROUND) return 0;
             INST_NAME("CVTPS2DQ Gx, Ex");
             nextop = F8;
             SET_ELEMENT_WIDTH(x1, VECTOR_SEW32, 1);
@@ -2361,7 +2361,7 @@ uintptr_t dynarec64_660F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             VMULH_VV(q0, q0, q1, VECTOR_UNMASKED);
             break;
         case 0xE6:
-            if (!BOX64ENV(dynarec_fastround)) return 0;
+            if (!DYN_FASTROUND) return 0;
             INST_NAME("CVTTPD2DQ Gx, Ex");
             nextop = F8;
             SET_ELEMENT_WIDTH(x1, VECTOR_SEW32, 1);

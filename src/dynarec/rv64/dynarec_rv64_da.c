@@ -117,7 +117,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x1, &fixedaddress, rex, NULL, 1, 0);
                 LW(x1, ed, fixedaddress);
                 FCVTDW(v2, x1, RD_RNE); // i32 -> double
-                if (!BOX64ENV(dynarec_fastround)) u8 = x87_setround(dyn, ninst, x1, x5);
+                if (!DYN_FASTROUND) u8 = x87_setround(dyn, ninst, x1, x5);
                 if (!BOX64ENV(dynarec_fastnan)) {
                     s1 = fpu_get_scratch(dyn);
                     s2 = fpu_get_scratch(dyn);
@@ -129,7 +129,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                     X87_ARITH_NAN_FIX_D(v1, s1, s2, x5, x6, x4);
                 }
                 X87_CHECK_PRECISION(v1);
-                if (!BOX64ENV(dynarec_fastround)) x87_restoreround(dyn, ninst, u8);
+                if (!DYN_FASTROUND) x87_restoreround(dyn, ninst, u8);
                 break;
             case 1:
                 INST_NAME("FIMUL ST0, Ed");
@@ -138,7 +138,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x1, &fixedaddress, rex, NULL, 1, 0);
                 LW(x1, ed, fixedaddress);
                 FCVTDW(v2, x1, RD_RNE); // i32 -> double
-                if (!BOX64ENV(dynarec_fastround)) u8 = x87_setround(dyn, ninst, x1, x5);
+                if (!DYN_FASTROUND) u8 = x87_setround(dyn, ninst, x1, x5);
                 if (!BOX64ENV(dynarec_fastnan)) {
                     s1 = fpu_get_scratch(dyn);
                     s2 = fpu_get_scratch(dyn);
@@ -150,7 +150,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                     X87_ARITH_NAN_FIX_D(v1, s1, s2, x5, x6, x4);
                 }
                 X87_CHECK_PRECISION(v1);
-                if (!BOX64ENV(dynarec_fastround)) x87_restoreround(dyn, ninst, u8);
+                if (!DYN_FASTROUND) x87_restoreround(dyn, ninst, u8);
                 break;
             case 2:
                 INST_NAME("FICOM ST0, Ed");
@@ -178,7 +178,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x1, &fixedaddress, rex, NULL, 1, 0);
                 LW(x1, ed, fixedaddress);
                 FCVTDW(v2, x1, RD_RNE); // i32 -> double
-                if (!BOX64ENV(dynarec_fastround)) u8 = x87_setround(dyn, ninst, x1, x5);
+                if (!DYN_FASTROUND) u8 = x87_setround(dyn, ninst, x1, x5);
                 if (!BOX64ENV(dynarec_fastnan)) {
                     s1 = fpu_get_scratch(dyn);
                     s2 = fpu_get_scratch(dyn);
@@ -190,7 +190,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                     X87_ARITH_NAN_FIX_D(v1, s1, s2, x5, x6, x4);
                 }
                 X87_CHECK_PRECISION(v1);
-                if (!BOX64ENV(dynarec_fastround)) x87_restoreround(dyn, ninst, u8);
+                if (!DYN_FASTROUND) x87_restoreround(dyn, ninst, u8);
                 break;
             case 5:
                 INST_NAME("FISUBR ST0, Ed");
@@ -199,7 +199,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x1, &fixedaddress, rex, NULL, 1, 0);
                 LW(x1, ed, fixedaddress);
                 FCVTDW(v2, x1, RD_RNE); // i32 -> double
-                if (!BOX64ENV(dynarec_fastround)) u8 = x87_setround(dyn, ninst, x1, x5);
+                if (!DYN_FASTROUND) u8 = x87_setround(dyn, ninst, x1, x5);
                 if (!BOX64ENV(dynarec_fastnan)) {
                     s1 = fpu_get_scratch(dyn);
                     s2 = fpu_get_scratch(dyn);
@@ -211,7 +211,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                     X87_ARITH_NAN_FIX_D(v1, s1, s2, x5, x6, x4);
                 }
                 X87_CHECK_PRECISION(v1);
-                if (!BOX64ENV(dynarec_fastround)) x87_restoreround(dyn, ninst, u8);
+                if (!DYN_FASTROUND) x87_restoreround(dyn, ninst, u8);
                 break;
             case 6:
                 INST_NAME("FIDIV ST0, Ed");
@@ -220,7 +220,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x1, &fixedaddress, rex, NULL, 1, 0);
                 LW(x1, ed, fixedaddress);
                 FCVTDW(v2, x1, RD_RNE); // i32 -> double
-                if (!BOX64ENV(dynarec_fastround)) u8 = x87_setround(dyn, ninst, x1, x5);
+                if (!DYN_FASTROUND) u8 = x87_setround(dyn, ninst, x1, x5);
                 if (!BOX64ENV(dynarec_fastnan)) {
                     s1 = fpu_get_scratch(dyn);
                     s2 = fpu_get_scratch(dyn);
@@ -232,7 +232,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                     X87_ARITH_NAN_FIX_D(v1, s1, s2, x5, x6, x4);
                 }
                 X87_CHECK_PRECISION(v1);
-                if (!BOX64ENV(dynarec_fastround)) x87_restoreround(dyn, ninst, u8);
+                if (!DYN_FASTROUND) x87_restoreround(dyn, ninst, u8);
                 break;
             case 7:
                 INST_NAME("FIDIVR ST0, Ed");
@@ -241,7 +241,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x1, &fixedaddress, rex, NULL, 1, 0);
                 LW(x1, ed, fixedaddress);
                 FCVTDW(v2, x1, RD_RNE); // i32 -> double
-                if (!BOX64ENV(dynarec_fastround)) u8 = x87_setround(dyn, ninst, x1, x5);
+                if (!DYN_FASTROUND) u8 = x87_setround(dyn, ninst, x1, x5);
                 if (!BOX64ENV(dynarec_fastnan)) {
                     s1 = fpu_get_scratch(dyn);
                     s2 = fpu_get_scratch(dyn);
@@ -253,7 +253,7 @@ uintptr_t dynarec64_DA(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                     X87_ARITH_NAN_FIX_D(v1, s1, s2, x5, x6, x4);
                 }
                 X87_CHECK_PRECISION(v1);
-                if (!BOX64ENV(dynarec_fastround)) x87_restoreround(dyn, ninst, u8);
+                if (!DYN_FASTROUND) x87_restoreround(dyn, ninst, u8);
                 break;
         }
     return addr;

@@ -5,6 +5,12 @@
 // undef to get Close to SSE Float->int conversions
 // #define PRECISE_CVT
 
+// BOX64_DYNAREC_FASTROUND: 0 = x86 exact, 1 = fast, 2 = x86 exact except for
+// int -> float/double conversions. DYN_FASTROUND gates float -> int conversions
+// and rounding-mode-dependent arithmetic, DYN_FASTROUND_I2F gates int -> float.
+#define DYN_FASTROUND     (BOX64ENV(dynarec_fastround) == 1)
+#define DYN_FASTROUND_I2F (BOX64ENV(dynarec_fastround) != 0)
+
 #if STEP == 0
 #include "dynarec_rv64_pass0.h"
 #elif STEP == 1

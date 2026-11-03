@@ -233,12 +233,12 @@ uintptr_t dynarec64_AVX_F3_0F(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip,
                 addr = geted(dyn, addr, ninst, nextop, &wback, x2, x1, &fixedaddress, rex, NULL, 0, 0);
                 FLW(d0, wback, fixedaddress);
             }
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FSFLAGSI(0);
             }
             FCVTSxw(gd, d0, RD_RTZ);
             if (!rex.w) ZEROUP(gd);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5);
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);
@@ -262,14 +262,14 @@ uintptr_t dynarec64_AVX_F3_0F(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip,
                 addr = geted(dyn, addr, ninst, nextop, &wback, x2, x1, &fixedaddress, rex, NULL, 0, 0);
                 FLW(d0, wback, fixedaddress);
             }
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FSFLAGSI(0);
             }
             u8 = sse_setround(dyn, ninst, x5, x6);
             FCVTSxw(gd, d0, RD_DYN);
             x87_restoreround(dyn, ninst, u8);
             if (!rex.w) ZEROUP(gd);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5);
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);
@@ -368,12 +368,12 @@ uintptr_t dynarec64_AVX_F3_0F(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip,
             GETGY();
             v0 = fpu_get_scratch(dyn);
             for (int i = 0; i < 4; ++i) {
-                if (!BOX64ENV(dynarec_fastround)) {
+                if (!DYN_FASTROUND) {
                     FSFLAGSI(0);
                 }
                 FLW(v0, wback, fixedaddress + i * 4);
                 FCVTWS(x3, v0, RD_RTZ);
-                if (!BOX64ENV(dynarec_fastround)) {
+                if (!DYN_FASTROUND) {
                     FRFLAGS(x5);
                     ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                     BEQZ(x5, 4 + 4);
@@ -384,12 +384,12 @@ uintptr_t dynarec64_AVX_F3_0F(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip,
             if (vex.l) {
                 GETEY();
                 for (int i = 0; i < 4; ++i) {
-                    if (!BOX64ENV(dynarec_fastround)) {
+                    if (!DYN_FASTROUND) {
                         FSFLAGSI(0);
                     }
                     FLW(v0, wback, fixedaddress + i * 4);
                     FCVTWS(x3, v0, RD_RTZ);
-                    if (!BOX64ENV(dynarec_fastround)) {
+                    if (!DYN_FASTROUND) {
                         FRFLAGS(x5);
                         ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                         BEQZ(x5, 4 + 4);

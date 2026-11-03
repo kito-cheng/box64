@@ -246,7 +246,7 @@ uintptr_t dynarec64_AVX_66_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
             ANDI(gd, gd, vex.l ? 0x0f : 0x03);
             break;
         case 0x51:
-            if (!BOX64ENV(dynarec_fastround) || !BOX64ENV(dynarec_fastnan)) return 0;
+            if (!DYN_FASTROUND || !BOX64ENV(dynarec_fastnan)) return 0;
             INST_NAME("VSQRTPD Gx, Ex");
             nextop = F8;
             GETEY_vector(v1, 0, VECTOR_SEW64);
@@ -326,7 +326,7 @@ uintptr_t dynarec64_AVX_66_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
             avx_store_reg_vector(dyn, ninst, x1, v0, gd, 16, VECTOR_SEW32);
             break;
         case 0x5B:
-            if (!BOX64ENV(dynarec_fastround)) return 0;
+            if (!DYN_FASTROUND) return 0;
             INST_NAME("VCVTPS2DQ Gx, Ex");
             nextop = F8;
             GETEY_vector(q0, 0, VECTOR_SEW32);
@@ -1526,7 +1526,7 @@ uintptr_t dynarec64_AVX_66_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
             PUTGY_vector(v0, VECTOR_SEW64);
             break;
         case 0xE6:
-            if (!BOX64ENV(dynarec_fastround)) return 0;
+            if (!DYN_FASTROUND) return 0;
             INST_NAME("VCVTTPD2DQ Gx, Ex");
             nextop = F8;
             GETEY_vector(q0, 0, VECTOR_SEW64);
