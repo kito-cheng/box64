@@ -955,7 +955,8 @@ int RelocateElf64(lib_t *maplib, lib_t *local_maplib, int bindnow, int deepbind,
     }
     if (!bindnow)
         SeedPltResolver64(head);
-    if(head->relr) {
+    // A static-pie main program applies its own RELR relocations at startup; applying them here too adds the delta twice.
+    if(head->relr && (head->lib || hasElfInterp(head))) {
         int cnt = head->relrsz / head->relrent;
         DumpRelRTable64(head, cnt, (Elf64_Relr *)(head->relr + head->delta), "RelR");
         printf_dump(LOG_DEBUG, "Applying %d Relocation(s) without Addend for %s bindnow=%d, deepbind=%d\n", cnt, head->name, bindnow, deepbind);
