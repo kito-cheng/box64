@@ -39,6 +39,9 @@ EXPORT int32_t my___libc_start_main(x64emu_t* emu, int (*main) (int, char * *, c
     guest_alloc_run();
 
     if(my_context->elfs[0]) {
+        // glibc's ld.so relocates _DYNAMIC before any preinit or init code runs
+        if(!box64_nolibs)
+            PatchLoadedDynamicSection(my_context->elfs[0]);
         RunElfPreInit(my_context->elfs[0], emu);
     }
 
