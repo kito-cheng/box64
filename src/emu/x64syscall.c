@@ -23,6 +23,10 @@
 #include <sys/prctl.h>
 #include <poll.h>
 #include <sys/epoll.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <setjmp.h>
+#include <linux/futex.h>
 
 #include "x64_signals.h"
 #include "os.h"
@@ -112,7 +116,7 @@ static const scwrap_t syscallwrap[] = {
     //[9] = {__NR_mmap, 6},       // wrapped to track mmap
     //[10] = {__NR_mprotect, 3},  // same
     //[11] = {__NR_munmap, 2},    // same
-    [12] = {__NR_brk, 1},
+    //[12] = {__NR_brk, 1},    // the native heap owns brk
     //[13] = {__NR_rt_sigaction, 4},   // wrapped to use my_ version
     [14] = {__NR_rt_sigprocmask, 4},
     [15] = {__NR_rt_sigreturn, 1},
@@ -170,7 +174,7 @@ static const scwrap_t syscallwrap[] = {
     #endif
     //[58] = {__NR_vfork, 0},
     //[59] = {__NR_execve, 3},
-    [60] = {__NR_exit, 1},    // Needs wrapping?
+    //[60] = {__NR_exit, 1},    // wrapped for threads made by thread_clone
     [61] = {__NR_wait4, 4},
     [62] = {__NR_kill, 2 },
     //[63] = {__NR_uname, 1}, // Needs wrapping, use old_utsname
@@ -291,7 +295,7 @@ static const scwrap_t syscallwrap[] = {
     [213] = {__NR_epoll_create, 1},
     #endif
     [217] = {__NR_getdents64, 3},
-    [218] = {__NR_set_tid_address, 1},
+    //[218] = {__NR_set_tid_address, 1},   // wrapped for threads made by thread_clone
     [220] = {__NR_semtimedop, 4},
     [221] = {__NR_fadvise64, 4},
     [228] = {__NR_clock_gettime, 2},
@@ -510,6 +514,93 @@ typedef struct clone_s {
     int set_tls;
 } clone_t;
 
+// A guest thread (CLONE_VM|CLONE_THREAD) runs on a native pthread, so box64's native code has its own glibc TCB.
+// The kernel's PARENT_SETTID, CHILD_SETTID and CHILD_CLEARTID are done by hand for the guest.
+typedef struct thread_clone_s {
+    x64emu_t* emu;
+    uint64_t flags;
+    int* ptid;
+    int* ctid;
+    void* tls;
+    sem_t ready;
+    int tid;
+} thread_clone_t;
+
+static __thread jmp_buf* clone_exit_jmp = NULL;
+static __thread int* clone_clear_tid = NULL;
+
+static void* clone_thread_fn(void* arg)
+{
+    thread_clone_t* args = arg;
+    x64emu_t* emu = args->emu;
+    int tid = syscall(__NR_gettid);
+    if((args->flags & CLONE_CHILD_SETTID) && args->ctid)
+        *args->ctid = tid;
+    if((args->flags & CLONE_PARENT_SETTID) && args->ptid)
+        *args->ptid = tid;
+    clone_clear_tid = (args->flags & CLONE_CHILD_CLEARTID) ? args->ctid : NULL;
+    thread_set_emu(emu);
+    if(args->flags & CLONE_SETTLS)
+        SetFSBaseEmu(emu, args->tls);
+    args->tid = tid;
+    sem_post(&args->ready); // args is on the parent's stack: not used after this
+    jmp_buf exit_jmp;
+    clone_exit_jmp = &exit_jmp;
+    if(!setjmp(exit_jmp)) {
+        R_RAX = 0;
+        DynaRun(emu);
+    }
+    clone_exit_jmp = NULL;
+    if(clone_clear_tid) {
+        __atomic_store_n(clone_clear_tid, 0, __ATOMIC_SEQ_CST);
+        syscall(__NR_futex, clone_clear_tid, FUTEX_WAKE, 1, NULL, NULL, 0);
+    }
+    return NULL; // the thread key destructor frees emu
+}
+
+static long thread_clone(x64emu_t* emu, uint64_t flags, uintptr_t stack, int* ptid, int* ctid, void* tls)
+{
+    x64emu_t* newemu = NewX64Emu(emu->context, R_RIP, stack, 0, 0);
+    SetupX64Emu(newemu, emu);
+    CloneEmu(newemu, emu);
+    newemu->regs[_SP].q[0] = stack;
+    thread_clone_t args = { .emu = newemu, .flags = flags, .ptid = ptid, .ctid = ctid, .tls = tls };
+    sem_init(&args.ready, 0, 0);
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    pthread_t t;
+    int r = pthread_create(&t, &attr, clone_thread_fn, &args);
+    pthread_attr_destroy(&attr);
+    if(r) {
+        FreeX64Emu(&newemu);
+        sem_destroy(&args.ready);
+        errno = r;
+        return -1;
+    }
+    while(sem_wait(&args.ready) && errno == EINTR)
+        ;
+    sem_destroy(&args.ready);
+    return args.tid;
+}
+
+// guest SYS_exit: a thread from thread_clone unwinds back to clone_thread_fn so glibc can clean it up
+static long guest_exit(int code)
+{
+    if(clone_exit_jmp)
+        longjmp(*clone_exit_jmp, 1);
+    return syscall(__NR_exit, code);
+}
+
+static long guest_set_tid_address(int* tidptr)
+{
+    if(clone_exit_jmp) {
+        clone_clear_tid = tidptr;
+        return syscall(__NR_gettid);
+    }
+    return syscall(__NR_set_tid_address, tidptr);
+}
+
 static int clone_fn_syscall(void* arg)
 {
     clone_t* args = arg;
@@ -673,6 +764,11 @@ void EXPORT x64Syscall_linux(x64emu_t *emu)
             if(S_RAX==-1)
                 S_RAX = -errno;
             break;
+        case 12: // sys_brk
+            // Never move the break: box64's native malloc uses it. Returning the current break is how the
+            // kernel reports failure, so a static guest's allocator (musl, glibc) falls back to mmap.
+            S_RAX = syscall(__NR_brk, 0);
+            break;
         case 13: // sys_rt_sigaction
             #if 1
             S_RAX = my_syscall_rt_sigaction(emu, S_EDI, (const x64_sigaction_restorer_t *)R_RSI, (x64_sigaction_restorer_t *)R_RDX, (size_t)R_R10);
@@ -763,6 +859,10 @@ void EXPORT x64Syscall_linux(x64emu_t *emu)
             if((R_EDI&~0xff)==0x4100) {
                 // this is a case of vfork...
                 S_RAX = my_vfork(emu);
+                if(S_RAX==-1)
+                    S_RAX = -errno;
+            } else if((R_RDI & (CLONE_VM|CLONE_THREAD)) == (CLONE_VM|CLONE_THREAD) && R_RSI) {
+                S_RAX = thread_clone(emu, R_RDI, R_RSI, (int*)R_RDX, (int*)R_R10, (void*)R_R8);
                 if(S_RAX==-1)
                     S_RAX = -errno;
             } else {
@@ -966,6 +1066,14 @@ void EXPORT x64Syscall_linux(x64emu_t *emu)
                 }
             }
             break;
+        case 60:    // sys_exit
+            S_RAX = guest_exit(S_EDI);
+            if(S_RAX==-1)
+                S_RAX = -errno;
+            break;
+        case 218:   // sys_set_tid_address
+            S_RAX = guest_set_tid_address((int*)R_RDI);
+            break;
         case 231:   // sys_exit_group
             my__exit(emu, S_EDI);
             break;
@@ -1159,6 +1267,8 @@ long EXPORT my_syscall(x64emu_t *emu)
             return my_mprotect(emu, (void*)R_RSI, R_RDX, S_ECX);
         case 11: // sys_munmap
             return my_munmap(emu, (void*)R_RSI, R_RDX);
+        case 12: // sys_brk
+            return syscall(__NR_brk, 0);
         case 13: // sys_rt_sigaction
             #if 1
             return my_syscall_rt_sigaction(emu, S_ESI, (const x64_sigaction_restorer_t *)R_RDX, (x64_sigaction_restorer_t *)R_RCX, (size_t)R_R8);
@@ -1386,6 +1496,10 @@ long EXPORT my_syscall(x64emu_t *emu)
         case 213:
             return epoll_create(S_ESI);
         #endif
+        case 60:    // sys_exit
+            return guest_exit(S_ESI);
+        case 218:   // sys_set_tid_address
+            return guest_set_tid_address((int*)R_RSI);
         case 231:   // sys_exit_group
             my__exit(emu, S_ESI);
             return 0;
