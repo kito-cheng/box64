@@ -710,8 +710,8 @@ int my_sigactionhandler_oldcode_64(x64emu_t* emu, int32_t sig, int simple, sigin
         #endif
         exit(ret);
     }
-    if(restorer)
-        RunFunctionHandler(emu, &exits, 0, NULL, restorer, 0);
+    // The guest's sa_restorer is only an rt_sigreturn trampoline, and the context was restored above. Running it
+    // would pass rt_sigreturn to the native kernel (a static guest's musl __restore_rt) and clobber RAX.
     relockMutex(Locks);
     return 0;
 }
