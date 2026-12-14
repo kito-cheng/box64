@@ -1501,6 +1501,24 @@ void* GetElfDelta(elfheader_t* h)
     return (void*)h->delta;
 }
 
+// Address of the program headers inside the loaded image, as the kernel reports
+// in AT_PHDR and glibc in dl_phdr_info.dlpi_phdr. Programs compute their load
+// bias as AT_PHDR - PT_PHDR.p_vaddr, so the heap copy in PHEntries is not usable.
+// Falls back to the copy when the headers are not covered by a PT_LOAD.
+Elf64_Phdr* GetElfPHdr(elfheader_t* h)
+{
+    for (size_t i=0; i<h->numPHEntries; ++i)
+        if(h->PHEntries._64[i].p_type == PT_PHDR)
+            return (Elf64_Phdr*)(h->delta + h->PHEntries._64[i].p_vaddr);
+    size_t phsize = h->numPHEntries * sizeof(Elf64_Phdr);
+    for (size_t i=0; i<h->numPHEntries; ++i) {
+        Elf64_Phdr* e = &h->PHEntries._64[i];
+        if(e->p_type == PT_LOAD && h->e_phoff >= e->p_offset && h->e_phoff + phsize <= e->p_offset + e->p_filesz)
+            return (Elf64_Phdr*)(h->delta + e->p_vaddr + (h->e_phoff - e->p_offset));
+    }
+    return h->PHEntries._64;
+}
+
 uint32_t GetBaseSize(elfheader_t* h)
 {
     return h->memsz;
@@ -1884,7 +1902,7 @@ EXPORT int my_dl_iterate_phdr(x64emu_t *emu, void* F, void *data) {
             my_dl_phdr_info_t info;
             info.dlpi_addr = GetElfDelta(context->elfs[idx]);
             info.dlpi_name = idx?context->elfs[idx]->name:empty;    //1st elf is program, and this one doesn't get a name
-            info.dlpi_phdr = context->elfs[idx]->PHEntries._64;
+            info.dlpi_phdr = GetElfPHdr(context->elfs[idx]);
             info.dlpi_phnum = context->elfs[idx]->numPHEntries;
             if((ret = dl_iterate_phdr_callback(emu, F, &info, sizeof(info), data))) {
                 return ret;
