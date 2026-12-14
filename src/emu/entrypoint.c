@@ -39,6 +39,9 @@ EXPORT int32_t my___libc_start_main(x64emu_t* emu, int (*main) (int, char * *, c
         MallocHookRun(my_context->elfs[0]);
 
     if(init) {
+        // glibc's ld.so relocates _DYNAMIC before any init code runs; RunElfInit does this on the other path.
+        if(my_context->elfs[0] && !box64_nolibs)
+            PatchLoadedDynamicSection(my_context->elfs[0]);
         uintptr_t old_rsp = GetRSP(emu);
         uintptr_t old_rbp = GetRBP(emu); // should not be needed, but seems to be without dynarec
         Push64(emu, GetRBP(emu));   // set frame pointer
