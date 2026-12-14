@@ -752,12 +752,9 @@ int my_sigactionhandler_oldcode_64(x64emu_t* emu, int32_t sig, int simple, sigin
         #endif
         exit(ret);
     }
-    if(restorer) {
-        RunFunctionHandler(emu, &exits, 0, NULL, restorer, 0);
-        /* A guest-installed restorer (SA_RESTORER) runs *after* the context was written back and
-         * clobbers the registers with whatever it likes; keep the old behaviour there. */
-        context_applied = 0;
-    }
+    // The guest's sa_restorer is only an rt_sigreturn trampoline, and the context was restored above. Running it
+    // passed rt_sigreturn to the native kernel (a static guest's musl __restore_rt), clobbered RAX, and made the
+    // caller restore its register snapshot over the handler's edits to the context (Go's async preemption).
     relockMutex(Locks);
     return context_applied;
 }
