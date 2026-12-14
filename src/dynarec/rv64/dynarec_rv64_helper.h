@@ -2154,6 +2154,16 @@ int x87_setround(dynarec_rv64_t* dyn, int ninst, int s1, int s2);
 // Restore round flag
 void x87_restoreround(dynarec_rv64_t* dyn, int ninst, int s1);
 void simd_sync_rounding(dynarec_rv64_t* dyn, int ninst, int s1, int s2);
+// Zfa round to integral with x86 ROUND* imm8 semantics: bits 0-1 rounding mode, bit 2 use MXCSR.RC (kept in frm),
+// bit 3 suppress precision exception. frs must not be NaN.
+#define ZFA_ROUND_IMM8(frd, frs, imm8, single)                                                   \
+    do {                                                                                        \
+        int zfa_r_ = ((imm8) & 4) ? RD_DYN : round_round[(imm8) & 3];                           \
+        if (single)                                                                             \
+            FROUNDS(frd, frs, zfa_r_, !((imm8) & 8));                                           \
+        else                                                                                    \
+            FROUNDD(frd, frs, zfa_r_, !((imm8) & 8));                                           \
+    } while (0)
 // Set rounding according to mxcsr flags, return reg to restore flags
 
 void simd_cache_transform(dynarec_rv64_t* dyn, int ninst, int cacheupd, int s1, int s2, int s3);

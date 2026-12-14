@@ -974,6 +974,10 @@
 #define FCVTDS(frd, frs1) EMIT(R_type(0b0100001, 0b00000, frs1, 0b111, frd, 0b1010011))
 #define FROUNDS(frd, frs1, rm, nx) EMIT(R_type(0b0100000, 4 | (nx), frs1, rm, frd, 0b1010011))
 #define FROUNDD(frd, frs1, rm, nx) EMIT(R_type(0b0100001, 4 | (nx), frs1, rm, frd, 0b1010011))
+// Zfa: load one of 32 predefined constants (index 16 is 1.0, see the FLI table in the Zfa spec)
+#define FLIS(frd, idx) EMIT(R_type(0b1111000, 0b00001, idx, 0b000, frd, 0b1010011))
+#define FLID(frd, idx) EMIT(R_type(0b1111001, 0b00001, idx, 0b000, frd, 0b1010011))
+#define FLI_ONE        16
 // Convert from Double to signed 32bits
 #define FCVTWD(rd, frs1, rm) EMIT(R_type(0b1100001, 0b00000, frs1, rm, rd, 0b1010011))
 // Convert from Double to unsigned 32bits
