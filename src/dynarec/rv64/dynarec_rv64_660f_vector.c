@@ -281,7 +281,7 @@ uintptr_t dynarec64_660F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             GETEX_vector(v1, 0, 0, VECTOR_SEW32);
             d0 = vpu_get_scratch_lmul(dyn, VECTOR_LMUL2);
             VMV_V_V(d0, v1);
-            if (!BOX64ENV(dynarec_fastround)) FSFLAGSI(0);
+            if (!DYN_FASTROUND) FSFLAGSI(0);
             rvv_set_vl_for_width(dyn, ninst, x1, VECTOR_SEW32, VECTOR_LMUL1, 8);
             if (cpuext.xtheadvector) {
                 ADDI(x4, xZR, 1); // RTZ
@@ -291,7 +291,7 @@ uintptr_t dynarec64_660F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             } else {
                 VFNCVT_RTZ_X_F_W(q0, d0, VECTOR_UNMASKED);
             }
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 rvv_set_vl_for_width(dyn, ninst, x1, VECTOR_SEW64, VECTOR_LMUL1, 16);
                 VMFNE_VV(VMASK, d0, d0, VECTOR_UNMASKED); // NaN
                 q1 = vpu_get_scratch(dyn);
@@ -319,8 +319,8 @@ uintptr_t dynarec64_660F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             GETEX_vector(v1, 0, 0, VECTOR_SEW32);
             d0 = vpu_get_scratch_lmul(dyn, VECTOR_LMUL2);
             VMV_V_V(d0, v1);
-            if (!BOX64ENV(dynarec_fastround)) FSFLAGSI(0);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) FSFLAGSI(0);
+            if (!DYN_FASTROUND) {
                 rvv_set_vl_for_width(dyn, ninst, x1, VECTOR_SEW64, VECTOR_LMUL1, 16);
                 d1 = vpu_get_scratch_lmul(dyn, VECTOR_LMUL2);
                 VFCVT_X_F_V(d1, d0, VECTOR_UNMASKED);
@@ -3048,13 +3048,13 @@ uintptr_t dynarec64_660F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             INST_NAME("CVTTPD2DQ Gx, Ex");
             nextop = F8;
             int self_alias = MODREG && ((nextop >> 3) & 7) == (nextop & 7) && rex.r == rex.b;
-            int use_fractional = !cpuext.xtheadvector && !(self_alias && BOX64ENV(dynarec_fastround));
+            int use_fractional = !cpuext.xtheadvector && !(self_alias && DYN_FASTROUND);
             int source_sew = use_fractional ? VECTOR_SEW64 : VECTOR_SEW32;
             SET_ELEMENT_WIDTH(x1, source_sew);
             GETEX_vector(v1, 0, 0, source_sew);
             GETGX_empty_vector(v0);
             if (use_fractional) {
-                if (BOX64ENV(dynarec_fastround)) {
+                if (DYN_FASTROUND) {
                     rvv_set_vl_for_width(dyn, ninst, x1, VECTOR_SEW32, VECTOR_LMULF2, 8);
                     VFNCVT_RTZ_X_F_W(v0, v1, VECTOR_UNMASKED);
                 } else {
@@ -3079,7 +3079,7 @@ uintptr_t dynarec64_660F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
             }
             d0 = vpu_get_scratch_lmul(dyn, VECTOR_LMUL2);
             VMV_V_V(d0, v1);
-            if (!BOX64ENV(dynarec_fastround)) FSFLAGSI(0);
+            if (!DYN_FASTROUND) FSFLAGSI(0);
             if (cpuext.xtheadvector) {
                 rvv_set_vl_for_width(dyn, ninst, x1, VECTOR_SEW32, VECTOR_LMUL1, 8);
                 ADDI(x4, xZR, RD_RTZ);
@@ -3091,7 +3091,7 @@ uintptr_t dynarec64_660F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t i
                 rvv_set_vl_for_width(dyn, ninst, x1, VECTOR_SEW32, VECTOR_LMUL1, 8);
                 VFNCVT_RTZ_X_F_W(v0, d0, VECTOR_UNMASKED);
             }
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 rvv_set_vl_for_width(dyn, ninst, x1, VECTOR_SEW64, VECTOR_LMUL1, 16);
                 VMFNE_VV(VMASK, d0, d0, VECTOR_UNMASKED); // NaN
                 q1 = vpu_get_scratch(dyn);

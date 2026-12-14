@@ -216,7 +216,7 @@ uintptr_t dynarec64_AVX_F2_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x3, &fixedaddress, rex, NULL, 0, 0);
                 FLD(d0, ed, fixedaddress);
             }
-            if (BOX64ENV(dynarec_fastround)) {
+            if (DYN_FASTROUND) {
                 if (rex.w)
                     FCVTLD(gd, d0, RD_RTZ);
                 else
@@ -254,7 +254,7 @@ uintptr_t dynarec64_AVX_F2_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
                 addr = geted(dyn, addr, ninst, nextop, &ed, x2, x3, &fixedaddress, rex, NULL, 0, 0);
                 FLD(d0, ed, fixedaddress);
             }
-            if (BOX64ENV(dynarec_fastround)) {
+            if (DYN_FASTROUND) {
                 FCVTLDxw(gd, d0, RD_DYN);
                 if (!rex.w) ZEROUP(gd);
             } else {
@@ -406,7 +406,7 @@ uintptr_t dynarec64_AVX_F2_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
             nextop = F8;
             GETEY_vector(q0, 0, VECTOR_SEW64);
             GETGY_empty_vector(v0);
-            if (BOX64ENV(dynarec_fastround)) {
+            if (DYN_FASTROUND) {
                 rvv_set_vl_for_width(dyn, ninst, x1, VECTOR_SEW32, VECTOR_LMULF2, 8 << vex.l);
                 VFNCVT_X_F_W(v0, q0, VECTOR_UNMASKED);
             } else {

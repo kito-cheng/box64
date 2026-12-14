@@ -296,7 +296,7 @@ uintptr_t dynarec64_AVX_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t
             ANDI(gd, gd, vex.l ? 0xff : 0x0f);
             break;
         case 0x51:
-            if (!BOX64ENV(dynarec_fastround) || (!vex.l && !BOX64ENV(dynarec_fastnan))) return 0;
+            if (!DYN_FASTROUND || (!vex.l && !BOX64ENV(dynarec_fastnan))) return 0;
             INST_NAME("VSQRTPS Gx, Ex");
             nextop = F8;
             GETEY_vector(v1, 0, VECTOR_SEW32);

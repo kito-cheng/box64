@@ -163,12 +163,12 @@ uintptr_t dynarec64_AVX_F2_0F(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip,
                 addr = geted(dyn, addr, ninst, nextop, &wback, x2, x1, &fixedaddress, rex, NULL, 0, 0);
                 FLD(d0, wback, fixedaddress);
             }
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FSFLAGSI(0); // reset all bits
             }
             FCVTLDxw(gd, d0, RD_RTZ);
             if (!rex.w) ZEROUP(gd);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5); // get back FPSR to check the IOC bit
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);
@@ -192,12 +192,12 @@ uintptr_t dynarec64_AVX_F2_0F(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip,
                 addr = geted(dyn, addr, ninst, nextop, &wback, x2, x1, &fixedaddress, rex, NULL, 0, 0);
                 FLD(d0, wback, fixedaddress);
             }
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FSFLAGSI(0); // reset all bits
             }
             FCVTLDxw(gd, d0, RD_DYN);
             if (!rex.w) ZEROUP(gd);
-            if (!BOX64ENV(dynarec_fastround)) {
+            if (!DYN_FASTROUND) {
                 FRFLAGS(x5); // get back FPSR to check the IOC bit
                 ANDI(x5, x5, (1 << FR_NV) | (1 << FR_OF));
                 CBZ_NEXT(x5);

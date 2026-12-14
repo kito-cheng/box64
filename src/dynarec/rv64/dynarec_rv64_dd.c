@@ -121,11 +121,11 @@ uintptr_t dynarec64_DD(dynarec_rv64_t* dyn, uintptr_t addr, uintptr_t ip, int ni
                 if (ST_IS_I64(0)) {
                     FSD(v1, wback, fixedaddress);
                 } else {
-                    if (!BOX64ENV(dynarec_fastround)) {
+                    if (!DYN_FASTROUND) {
                         FSFLAGSI(0); // reset all bits
                     }
                     FCVTLD(x4, v1, RD_RTZ);
-                    if (!BOX64ENV(dynarec_fastround)) {
+                    if (!DYN_FASTROUND) {
                         FRFLAGS(x5); // get back FPSR to check the IOC bit
                         ANDI(x5, x5, 1 << FR_NV);
                         BEQZ_MARK(x5);

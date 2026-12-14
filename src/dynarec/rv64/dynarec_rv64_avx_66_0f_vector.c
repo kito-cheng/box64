@@ -1385,7 +1385,7 @@ uintptr_t dynarec64_AVX_66_0F_vector(dynarec_rv64_t* dyn, uintptr_t addr, uintpt
             nextop = F8;
             GETEY_vector(q0, 0, VECTOR_SEW64);
             GETGY_empty_vector(v0);
-            if (BOX64ENV(dynarec_fastround)) {
+            if (DYN_FASTROUND) {
                 rvv_set_vl_for_width(dyn, ninst, x1, VECTOR_SEW32, VECTOR_LMULF2, 8 << vex.l);
                 VFNCVT_RTZ_X_F_W(v0, q0, VECTOR_UNMASKED);
             } else {

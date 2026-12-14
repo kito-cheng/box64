@@ -1175,7 +1175,7 @@ void simd_cvtps2dq(dynarec_rv64_t* dyn, int ninst, int dst, int src, int truncat
 {
     int j64;
     MAYUSE(j64);
-    const int strict = !BOX64ENV(dynarec_fastround);
+    const int strict = !DYN_FASTROUND;
     FSFLAGSI(0);
     if (truncate && !cpuext.xtheadvector) {
         VFCVT_RTZ_X_F_V(dst, src, VECTOR_UNMASKED);
