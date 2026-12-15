@@ -36,22 +36,20 @@ static int Check(void* block)
     static uint64_t buf[2] = {0};
     // Clear instruction cache
     __builtin___clear_cache(block, block+box64_pagesize);
-    // Setup SIGILL signal handler
+    // Setup SIGILL signal handler, and SIGBUS for the misaligned access test
     __sighandler_t old = signal(SIGILL, detect_sigill);
+    __sighandler_t oldbus = signal(SIGBUS, detect_sigill);
     if(sigsetjmp(sigbuf, 1)) {
         // didn't work, extension not present
         signal(SIGILL, old);
+        signal(SIGBUS, oldbus);
         return 0;
     }
     int result = ((iFiip_t)block)(0, 1, buf);
-    if (result != 42) {
-        // wrong result, extension not present
-        signal(SIGILL, old);
-        return 0;
-    }
-    // done...
     signal(SIGILL, old);
-    return 1;
+    signal(SIGBUS, oldbus);
+    // wrong result, extension not present
+    return result == 42;
 }
 
 void rv64Detect(void)
@@ -159,6 +157,22 @@ void rv64Detect(void)
         cpuext.vlen = vlenb;
         if (vlenb < 16) {
             // we need vlen >= 128
+            cpuext.vector = 0;
+        }
+    }
+
+    if (cpuext.vector && !cpuext.xtheadvector) {
+        // x86 code expects misaligned SSE accesses to work, but some cores (SpacemiT X60) trap on misaligned
+        // vector accesses and older kernels do not emulate them: SIGBUS. Do without vector there.
+        block = (uint32_t*)my_block;
+        ADDI(A2, A2, 1);
+        VSETIVLI(x5, 1, (VECTOR_SEW64 << 3) | VECTOR_LMUL1); // vsetivli x5, 1, e64, m1
+        VLE64_V(1, A2, VECTOR_UNMASKED, 0);                  // vle64.v v1, (a2)
+        VSE64_V(1, A2, VECTOR_UNMASKED, 0);                  // vse64.v v1, (a2)
+        ADDI(A0, xZR, 42);
+        BR(xRA);
+        if (!Check(my_block)) {
+            printf_log(LOG_INFO, "Misaligned vector accesses trap on this CPU, vector extension not used\n");
             cpuext.vector = 0;
         }
     }
