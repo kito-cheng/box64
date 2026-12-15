@@ -637,6 +637,15 @@ int is_fork_like_clone(uint64_t flags)
     return !(flags & ~allowed) && (flags & CSIGNAL) == SIGCHLD;
 }
 
+// clone(CLONE_VM|CLONE_VFORK) on a new stack, as musl's posix_spawn does. Its child only
+// execs, or reports failure through a CLOEXEC pipe, so a fork onto that stack is enough.
+__thread uintptr_t emu_fork_stack = 0;
+static int is_vfork_on_stack(uint64_t flags, uintptr_t stack)
+{
+    const uint64_t allowed = CSIGNAL | CLONE_VM | CLONE_VFORK;
+    return stack && (flags & (CLONE_VM|CLONE_VFORK)) == (CLONE_VM|CLONE_VFORK) && !(flags & ~allowed);
+}
+
 void log_raw_clone(const char* where, uint64_t flags)
 {
     if(!(flags & CLONE_THREAD))
@@ -900,7 +909,13 @@ void EXPORT x64Syscall_linux(x64emu_t *emu)
                 S_RAX = -EPERM;
                 break;
             }
-            if((R_EDI&~0xff)==0x4100) {
+            if(is_vfork_on_stack(R_RDI, R_RSI)) {
+                // Fork from the run loop, which reloads every register, so the child starts on the new stack.
+                emu_fork_stack = R_RSI;
+                emu->quit = 1;
+                emu->fork = 4;
+                S_RAX = 0;
+            } else if((R_EDI&~0xff)==0x4100) {
                 // this is a case of vfork...
                 S_RAX = my_vfork(emu);
                 if(S_RAX==-1)

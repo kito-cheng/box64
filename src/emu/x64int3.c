@@ -37,8 +37,20 @@
 
 typedef int32_t (*iFpppp_t)(void*, void*, void*, void*);
 
+extern __thread uintptr_t emu_fork_stack;
+
 x64emu_t* x64emu_fork(x64emu_t* emu, int forktype)
 {
+    if(forktype==4) {
+        // vfork on a new stack (see is_vfork_on_stack): no atfork handlers, as with vfork
+        uintptr_t stack = emu_fork_stack;
+        emu_fork_stack = 0;
+        pid_t v = fork();
+        if(!v)
+            R_RSP = stack;
+        R_RAX = (v<0)?(uint64_t)-errno:(uint64_t)v;
+        return emu;
+    }
     // execute atforks prepare functions, in reverse order
     for (int i=my_context->atfork_sz-1; i>=0; --i)
         if(my_context->atforks[i].prepare)
