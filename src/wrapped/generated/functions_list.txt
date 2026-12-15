@@ -5624,6 +5624,7 @@ wrappedlibc:
   - __sysconf
   - sysconf
 - LFL:
+  - __getauxval
   - getauxval
 - LFp:
   - malloc_usable_size

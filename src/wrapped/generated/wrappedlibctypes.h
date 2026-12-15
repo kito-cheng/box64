@@ -183,6 +183,7 @@ typedef int32_t (*iFppipppp_t)(void*, void*, int32_t, void*, void*, void*, void*
 	GO(syscall, lFv_t) \
 	GO(__sysconf, lFi_t) \
 	GO(sysconf, lFi_t) \
+	GO(__getauxval, LFL_t) \
 	GO(getauxval, LFL_t) \
 	GO(malloc_usable_size, LFp_t) \
 	GO(get_current_dir_name, pFv_t) \

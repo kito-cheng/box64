@@ -569,7 +569,7 @@ GO(getaliasbyname, pFp)
 GO(getaliasbyname_r, iFpppLp)
 GO(getaliasent, pFv)
 GO(getaliasent_r, iFppLp)
-//GO(__getauxval, 
+GO2(__getauxval, LFEL, my_getauxval)
 GOWM(getauxval, LFEL)
 GOW(get_avphys_pages, lFv)
 GOW(getc, iFS)
@@ -952,9 +952,9 @@ GO(_IO_init_marker, vFpS)
 //GO(_IO_least_wmarker, 
 GO(_IO_link_in, vFp)
 DATA(_IO_list_all, 8)
-//GO(_IO_list_lock, 
-//GO(_IO_list_resetlock, 
-//GO(_IO_list_unlock, 
+GO(_IO_list_lock, vFv)
+GO(_IO_list_resetlock, vFv)
+GO(_IO_list_unlock, vFv)
 //GO(_IO_marker_delta, 
 //GO(_IO_marker_difference, 
 //GO(_IO_padn, 
