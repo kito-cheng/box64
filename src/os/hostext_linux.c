@@ -37,8 +37,8 @@ static int Check(void* block)
     // Clear instruction cache
     __builtin___clear_cache(block, block+box64_pagesize);
     // Setup SIGILL signal handler, and SIGBUS for the misaligned access test
-    __sighandler_t old = signal(SIGILL, detect_sigill);
-    __sighandler_t oldbus = signal(SIGBUS, detect_sigill);
+    void (*old)(int) = signal(SIGILL, detect_sigill);
+    void (*oldbus)(int) = signal(SIGBUS, detect_sigill);
     if(sigsetjmp(sigbuf, 1)) {
         // didn't work, extension not present
         signal(SIGILL, old);
