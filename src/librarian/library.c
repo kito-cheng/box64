@@ -934,11 +934,14 @@ static dev_t musl_gnu_dev_makedev(unsigned int ma, unsigned int mi) { return mak
 static int musl_mallopt(int param, int value) { (void)param; (void)value; return 1; }
 static long musl_fdelt_chk(long d) { if(d<0 || d>=FD_SETSIZE) abort(); return d / (8*sizeof(long)); }
 static const char* musl_gnu_get_libc_version(void) { return "2.38"; }
+static void musl_io_list_nop(void) { }
+static void* musl_sched_cpualloc(size_t count) { return calloc(1, (count + 63) / 64 * 8); }
 // fortify functions whose only extra argument is the trailing destination size
 static const char* musl_chk_same_args[] = {"memcpy", "memmove", "mempcpy", "memset", "strcpy", "stpcpy",
     "strcat", "strncpy", "stpncpy", "strncat", NULL};
 
-// musl lacks glibc's LFS64 aliases (>= 1.2.4), most "__" internal aliases, gnu_dev_*, mallopt and fortify
+// glibc names that musl lacks: LFS64 aliases (dropped in 1.2.4), most "__" internal aliases, gnu_dev_*,
+// mallopt, _IO_list_*, __sched_cpu* and fortify functions
 static void* musl_fallback_symbol(library_t* lib, const char* name)
 {
     if(!strcmp(name, "gnu_dev_major")) return musl_gnu_dev_major;
@@ -947,6 +950,10 @@ static void* musl_fallback_symbol(library_t* lib, const char* name)
     if(!strcmp(name, "mallopt")) return musl_mallopt;
     if(!strcmp(name, "__fdelt_chk")) return musl_fdelt_chk;
     if(!strcmp(name, "gnu_get_libc_version")) return musl_gnu_get_libc_version;
+    if(!strcmp(name, "_IO_list_lock") || !strcmp(name, "_IO_list_unlock") || !strcmp(name, "_IO_list_resetlock"))
+        return musl_io_list_nop;
+    if(!strcmp(name, "__sched_cpualloc")) return musl_sched_cpualloc;
+    if(!strcmp(name, "__sched_cpufree")) return free;
     for(int i=0; musl_chk_same_args[i]; ++i) {
         size_t n = strlen(musl_chk_same_args[i]);
         if(!strncmp(name, "__", 2) && !strncmp(name+2, musl_chk_same_args[i], n) && !strcmp(name+2+n, "_chk"))
