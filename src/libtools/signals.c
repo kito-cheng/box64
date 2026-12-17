@@ -1605,6 +1605,13 @@ int EXPORT my_sigaction(x64emu_t* emu, int signum, const x64_sigaction_t *act, x
     int ret = 0;
     if (!box64_signal)
         ret = sigaction(signal_from_x64(signum), act?&newact:NULL, oldact?&old:NULL);
+#ifndef __GLIBC__
+    // musl reserves signal 34 (glibc programs may use it): only track the guest handler
+    if (ret && errno == EINVAL && signum == 34) {
+        ret = 0;
+        memset(&old, 0, sizeof(old));
+    }
+#endif
     if (oldact && !box64_signal) {
         oldact->sa_flags = old.sa_flags;
         oldact->sa_mask = old.sa_mask;
@@ -1722,6 +1729,13 @@ int EXPORT my_syscall_rt_sigaction(x64emu_t* emu, int signum, const x64_sigactio
 
         if (!box64_signal)
             ret = sigaction(signal_from_x64(signum), act?&newact:NULL, oldact?&old:NULL);
+#ifndef __GLIBC__
+        // musl reserves signal 34 (glibc programs may use it): only track the guest handler
+        if (ret && errno == EINVAL && signum == 34) {
+            ret = 0;
+            memset(&old, 0, sizeof(old));
+        }
+#endif
         if (oldact && ret == 0 && !box64_signal) {
             oldact->sa_flags = old.sa_flags;
             memcpy(&oldact->sa_mask, &old.sa_mask, sigsetsize > 8 ? 8 : sigsetsize);

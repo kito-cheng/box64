@@ -2174,6 +2174,9 @@ typedef struct search_symbol_s{
     void* addr;
 } search_symbol_t;
 
+#ifndef __GLIBC__
+int eh_check_addr(eh_obj_t *obj, const void *addr);
+#endif
 int dl_iterate_phdr_findsymbol(eh_obj_t* obj, search_symbol_t* s)
 {
     // special case for dlsym -- it's not a versionned symbol in libMangoHud_shim.so.
@@ -2205,7 +2208,12 @@ int dl_iterate_phdr_findsymbol(eh_obj_t* obj, search_symbol_t* s)
                 ++dyn;
             }
 
+#ifndef __GLIBC__
+            // musl's libc has no DT_VERDEF: accept any object except box64 itself
+            if (strtab && eh_check_addr(obj, (void*)dl_iterate_phdr_findsymbol)) {
+#else
             if (strtab && verdef && verdef_cnt) {
+#endif
                 eh_find_sym(obj, s->name, &s->addr);
                 if (s->addr) {
                     eh_destroy_obj(obj);

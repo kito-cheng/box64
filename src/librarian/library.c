@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <dlfcn.h>
+#include <sys/sysmacros.h>
+#include <sys/select.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -924,6 +926,52 @@ static int getSymbolInDataMaps(library_t*lib, const char* name, int noweak, uint
     }
     return 0;
 }
+
+#if !defined(__GLIBC__) && !defined(STATICBUILD)
+static unsigned int musl_gnu_dev_major(dev_t d) { return major(d); }
+static unsigned int musl_gnu_dev_minor(dev_t d) { return minor(d); }
+static dev_t musl_gnu_dev_makedev(unsigned int ma, unsigned int mi) { return makedev(ma, mi); }
+static int musl_mallopt(int param, int value) { (void)param; (void)value; return 1; }
+static long musl_fdelt_chk(long d) { if(d<0 || d>=FD_SETSIZE) abort(); return d / (8*sizeof(long)); }
+static const char* musl_gnu_get_libc_version(void) { return "2.38"; }
+// fortify functions whose only extra argument is the trailing destination size
+static const char* musl_chk_same_args[] = {"memcpy", "memmove", "mempcpy", "memset", "strcpy", "stpcpy",
+    "strcat", "strncpy", "stpncpy", "strncat", NULL};
+
+// musl lacks glibc's LFS64 aliases (>= 1.2.4), most "__" internal aliases, gnu_dev_*, mallopt and fortify
+static void* musl_fallback_symbol(library_t* lib, const char* name)
+{
+    if(!strcmp(name, "gnu_dev_major")) return musl_gnu_dev_major;
+    if(!strcmp(name, "gnu_dev_minor")) return musl_gnu_dev_minor;
+    if(!strcmp(name, "gnu_dev_makedev")) return musl_gnu_dev_makedev;
+    if(!strcmp(name, "mallopt")) return musl_mallopt;
+    if(!strcmp(name, "__fdelt_chk")) return musl_fdelt_chk;
+    if(!strcmp(name, "gnu_get_libc_version")) return musl_gnu_get_libc_version;
+    for(int i=0; musl_chk_same_args[i]; ++i) {
+        size_t n = strlen(musl_chk_same_args[i]);
+        if(!strncmp(name, "__", 2) && !strncmp(name+2, musl_chk_same_args[i], n) && !strcmp(name+2+n, "_chk"))
+            return dlsym(lib->w.lib, musl_chk_same_args[i]);
+    }
+    size_t l = strlen(name);
+    if(l>=200)
+        return NULL;
+    char newname[200];
+    void* sym = NULL;
+    if(l>2 && name[0]=='_' && name[1]=='_' && name[2]!='_')
+        sym = dlsym(lib->w.lib, name+2);
+    if(!sym && l>2 && !strcmp(name+l-2, "64")) {
+        memcpy(newname, name, l-2);
+        newname[l-2] = 0;
+        sym = dlsym(lib->w.lib, newname);
+        if(!sym && newname[0]=='_' && newname[1]=='_')
+            sym = dlsym(lib->w.lib, newname+2);
+    }
+    return sym;
+}
+#else
+#define musl_fallback_symbol(lib, name) NULL
+#endif
+
 static int getSymbolInSymbolMaps(library_t*lib, const char* name, int noweak, uintptr_t *addr, uintptr_t *size, int* weak)
 {
     const khint_t hash = kh_hash(symbolmap, name);
@@ -1013,6 +1061,8 @@ static int getSymbolInSymbolMaps(library_t*lib, const char* name, int noweak, ui
                 strcat(newname, name);
                 symbol = GetNativeSymbolUnversioned(lib->w.lib, newname);
             }
+            if(!symbol)
+                symbol = musl_fallback_symbol(lib, name);
             #endif
             if(!symbol) {
                 printf_dump(LOG_INFO, "Warning, function %s not found in lib %s\n", name, lib->name);
@@ -1083,6 +1133,8 @@ static int getSymbolInSymbolMaps(library_t*lib, const char* name, int noweak, ui
                     strcat(newname, name);
                     symbol = GetNativeSymbolUnversioned(lib->w.lib, newname);
                 }
+                if(!symbol)
+                    symbol = musl_fallback_symbol(lib, name);
                 #endif
                 if(!symbol) {
                     printf_dump(LOG_INFO, "Warning, function %s not found in lib %s\n", name, lib->name);

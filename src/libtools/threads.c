@@ -479,7 +479,12 @@ EXPORT int my_pthread_attr_getstacksize(x64emu_t* emu, pthread_attr_t* attr, siz
 	PTHREAD_ATTR_ALIGN(attr);
 	int ret = 0;
 	if(!GetStackSize((uintptr_t)attr, &addr, size ))
+#ifdef __GLIBC__
 		ret = pthread_attr_getstack(PTHREAD_ATTR(attr), &addr, size);
+#else
+		// musl's getstack fails without a stack address, leaving size unset
+		ret = pthread_attr_getstacksize(PTHREAD_ATTR(attr), size);
+#endif
 	if(!*size)
 		*size = 2*1024*1024;
 	//return pthread_attr_getstacksize(getAlignedAttr(attr), size);

@@ -19,6 +19,10 @@
 
 const char* libresolvName = "libresolv.so.2";
 #define LIBNAME libresolv
+#ifndef __GLIBC__
+// musl has the resolver in libc and no libresolv.so
+#define ALTNAME "libc.so"
+#endif
 
 #include "generated/wrappedlibresolvtypes.h"
 #include "wrappercallback.h"
