@@ -29,9 +29,11 @@ extern int box64_quit;
 static void checkOggHookedSymbols32(elfheader_t* h);
 #endif
 
+#ifndef BOX64_NO_GUESTALLOC
 size_t (*box_malloc_usable_size)(void*) = NULL;
+#endif
 
-#ifndef ANDROID
+#if !defined(ANDROID) && !defined(BOX64_NO_GUESTALLOC)
 
 char* box_strdup(const char* s)
 {

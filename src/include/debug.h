@@ -114,7 +114,7 @@ extern sysinfo_t box64_sysinfo;
 #ifndef STATICBUILD
 void init_guestalloc(void);
 #endif
-#if defined(ANDROID) || defined(STATICBUILD)
+#if defined(ANDROID) || defined(STATICBUILD) || defined(BOX64_NO_GUESTALLOC)
 #define box_malloc      malloc
 #define box_realloc     realloc
 #define box_calloc      calloc
@@ -122,6 +122,7 @@ void init_guestalloc(void);
 #define box_memalign    memalign
 #define box_strdup      strdup
 #define box_realpath    realpath
+#define box_malloc_usable_size malloc_usable_size
 #else
 extern size_t (*box_malloc_usable_size)(void*);
 extern void* __libc_malloc(size_t);
