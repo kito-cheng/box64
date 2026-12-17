@@ -34,7 +34,8 @@ if(BOX64_MUSL)
         set(LIB_VAR "MUSL_${LIB_UPPER}_LIBRARY")
         
         message(STATUS "Looking for lib${lib}")
-        find_library(${LIB_VAR} NAMES ${lib})
+        # Prefer the static library, so the result runs without the musl-* packages
+        find_library(${LIB_VAR} NAMES lib${lib}.a ${lib})
 
         if(${LIB_VAR})
             message(STATUS "Looking for lib${lib} - found: ${${LIB_VAR}}")

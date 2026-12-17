@@ -2,6 +2,7 @@
 #ifndef __DEBUG_H_
 #define __DEBUG_H_
 #include <stdint.h>
+#include <stdlib.h>
 #include <env.h>
 
 #include "os.h"
@@ -110,6 +111,9 @@ extern sysinfo_t box64_sysinfo;
 #define EXPORTDYN
 #endif
 
+#if !defined(_WIN32) && !defined(ANDROID) && !defined(__GLIBC__) && !defined(BOX64_NO_GUESTALLOC)
+#define BOX64_NO_GUESTALLOC // musl has no __libc_malloc
+#endif
 #ifndef _WIN32 // TODO: better wow64 support?
 #ifndef STATICBUILD
 void init_guestalloc(void);
